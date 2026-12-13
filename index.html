@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rhythm Trainer</title>
+<script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.3/build/cjs/vexflow.js"></script>
+<style>
+:root{
+  --bg:#f4f6f8; --card:#fff; --ink:#1c2430; --muted:#6b7480; --line:#e3e7ec;
+  --accent:#0e8a8c; --accent-ink:#fff; --accent-soft:#e1f3f3; --accent-dark:#0a6668;
+  --ok:#1a7f43; --ok-soft:#e5f5ec; --bad:#c23b22; --bad-soft:#fbe9e5;
+  --radius:12px; --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button,select,input{font:inherit;color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:16px 20px 40px}
+
+/* header */
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.brand{font-weight:700;font-size:22px;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
+.brand .logo{width:34px;height:34px;border-radius:9px;background:var(--accent);display:grid;place-items:center}
+.seg{display:inline-flex;background:#e8ecf0;border-radius:10px;padding:3px}
+.seg button{border:0;background:transparent;padding:7px 16px;border-radius:8px;cursor:pointer;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.spacer{flex:1}
+.iconbtn{border:1px solid var(--line);background:var(--card);border-radius:10px;height:38px;padding:0 12px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.iconbtn:hover{border-color:#c9d0d8}
+.iconbtn svg{width:18px;height:18px}
+
+/* cards */
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px;margin-bottom:14px}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.field{display:flex;align-items:center;gap:8px}
+.field label{font-size:13px;color:var(--muted);font-weight:600}
+select{border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fff}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.stepper button{border:0;background:#f6f8fa;width:30px;height:32px;cursor:pointer;font-size:17px}
+.stepper span{min-width:30px;text-align:center;font-weight:600}
+input[type=range]{accent-color:var(--accent);width:130px}
+.tempo-val{font-variant-numeric:tabular-nums;min-width:70px;font-weight:600;white-space:nowrap}
+.tempo-val .q{vertical-align:-3px;fill:currentColor}
+.toggle{display:inline-flex;align-items:center;gap:6px;cursor:pointer;user-select:none;font-size:14px}
+.toggle input{accent-color:var(--accent);width:16px;height:16px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 14px;cursor:pointer;font-weight:600;white-space:nowrap}
+.btn:hover{border-color:#c4ccd5}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{background:var(--accent-dark)}
+.btn.soft{background:var(--accent-soft);border-color:transparent;color:var(--accent-dark)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.small{padding:4px 10px;font-size:13px}
+.actions{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+
+/* staff */
+#staffCard{padding:18px 16px 10px}
+.status{min-height:22px;font-size:14px;color:var(--muted);margin:0 4px 6px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.status b{color:var(--ink)}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.staff{width:100%}
+.row{display:flex;align-items:flex-start;margin-bottom:4px}
+.rowstart{flex:none}
+.measure{display:flex;position:relative;flex:none;border-radius:6px}
+.measure::after{content:"";position:absolute;right:0;top:32px;height:36px;border-right:1.4px solid #333}
+.measure.final::after{border-right:4px double #333;width:4px}
+.measure.ok{background:var(--ok-soft)}
+.measure.bad{background:var(--bad-soft)}
+.cell{flex:none;position:relative;border-radius:6px}
+.cell svg{display:block}
+.cell.playing{background:rgba(14,138,140,.13)}
+.slot{cursor:pointer}
+.slot .box{position:absolute;left:4px;right:6px;top:22px;height:56px;border:1.5px dashed #c8d0d8;border-radius:8px}
+.slot:hover .box{border-color:var(--accent)}
+.slot.cursor .box{border:2px solid var(--accent);background:rgba(14,138,140,.08)}
+.placed{cursor:pointer}
+.placed:hover{background:rgba(0,0,0,.035)}
+.placed.cursor{background:rgba(14,138,140,.12);outline:2px solid var(--accent);outline-offset:-2px}
+.empty-msg{padding:30px 10px;text-align:center;color:var(--muted)}
+.answer-wrap{border-top:1px solid var(--line);margin-top:8px;padding-top:10px}
+.answer-wrap h4{margin:0 4px 6px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+
+/* bank */
+.bank-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.bank-head h3{margin:0;font-size:15px}
+.levels{display:flex;flex-wrap:wrap;gap:6px}
+.lvsec{margin-bottom:14px}
+.lvsec:last-child{margin-bottom:0}
+.lvhead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.levels button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;cursor:pointer;font-size:13px;font-weight:600;color:var(--muted)}
+.levels button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.levels button .n{display:inline-block;min-width:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:var(--accent);color:#fff;font-size:11px}
+.levels button.on .n{background:#fff;color:var(--ink)}
+.bank{display:flex;flex-wrap:wrap;gap:10px}
+.gcard{border:2px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;padding:0 4px;position:relative;transition:border-color .12s, box-shadow .12s}
+.gcard:hover{border-color:#b9c3cd}
+.gcard.sel{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.gcard.sel::after{content:"✓";position:absolute;top:4px;right:7px;font-size:12px;font-weight:700;color:var(--accent)}
+.gcard.answer:active{transform:translateY(1px)}
+.gcard .kbd{position:absolute;left:7px;top:4px;font-size:11px;color:#9aa3ad;font-weight:600}
+.hint{font-size:13px;color:var(--muted)}
+
+/* modal */
+.modal-bg{position:fixed;inset:0;background:rgba(15,20,30,.45);display:none;align-items:flex-start;justify-content:center;z-index:50;overflow:auto;padding:40px 16px}
+.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:14px;max-width:940px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.modal-head{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.modal-head h2{margin:0;font-size:18px}
+.modal-body{padding:16px 18px 20px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:-4px 0 16px}
+.tabs button{border:0;background:none;padding:8px 12px;cursor:pointer;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--accent)}
+.lib{display:grid;grid-template-columns:220px 1fr;gap:18px}
+.lib-levels{display:flex;flex-direction:column;gap:4px}
+.lib-levels button{text-align:left;border:1px solid transparent;background:#f6f8fa;border-radius:8px;padding:7px 10px;cursor:pointer;font-size:14px}
+.lib-levels button.on{background:var(--accent-soft);border-color:var(--accent);font-weight:600}
+.lib-levels small{color:var(--muted);display:block;font-size:11px}
+.lib-edit .top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.lib-edit input[type=text]{border:1px solid var(--line);border-radius:8px;padding:6px 9px}
+.grow{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #f0f2f4}
+.grow .pv{width:150px;flex:none;overflow:hidden}
+.grow input{flex:1;font-family:ui-monospace,Menlo,Consolas,monospace}
+.grow .msg{font-size:12px;min-width:90px;color:var(--muted)}
+.grow .msg.err{color:var(--bad)}
+.xbtn{border:0;background:none;color:#98a2ad;cursor:pointer;font-size:18px;padding:2px 6px;border-radius:6px}
+.xbtn:hover{background:var(--bad-soft);color:var(--bad)}
+.help{background:#f6f8fa;border-radius:10px;padding:10px 14px;font-size:13px;margin-top:14px}
+.help code{background:#fff;border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.help table{border-collapse:collapse}
+.help td{padding:2px 12px 2px 0;vertical-align:top}
+.opt{display:flex;flex-direction:column;gap:14px}
+.opt .row2{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.opt p{margin:0;font-size:13px;color:var(--muted)}
+textarea{width:100%;min-height:150px;border:1px solid var(--line);border-radius:8px;padding:10px;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace}
+.tappad{margin:6px 4px 10px;padding:18px;border-radius:12px;background:var(--accent-soft);color:var(--accent-dark);text-align:center;font-weight:700;letter-spacing:.04em;cursor:pointer;user-select:none;touch-action:manipulation;transition:background .06s}
+.tappad.hit{background:var(--accent);color:#fff}
+.tappad.cue{font-size:34px;padding:10px 18px;min-height:64px;line-height:44px;background:#fff7e0;color:#8a5a00}
+.tappad.cue.go{background:var(--accent);color:#fff}
+.tappad.beat{transform:scale(1.03)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60}
+.toast.show{opacity:1}
+@media (max-width:720px){ .lib{grid-template-columns:1fr} .wrap{padding:12px} .actions{margin-left:0} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" width="20" height="20" fill="#fff"><ellipse cx="7" cy="17" rx="3.2" ry="2.4"/><ellipse cx="17" cy="15" rx="3.2" ry="2.4"/><rect x="9.4" y="4" width="1.6" height="13"/><rect x="19.4" y="2" width="1.6" height="13"/><polygon points="9.4,4 21,2 21,5 9.4,7"/></svg></span>Rhythm Trainer</div>
+    <div class="seg" id="modeSeg"><button data-mode="practice">Practice</button><button data-mode="dictation">Dictation</button></div>
+    <div class="spacer"></div>
+    <button class="iconbtn" id="shareBtn" title="Copy a link with these settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>Share link</button>
+    <button class="iconbtn" id="settingsBtn" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+  </header>
+
+  <div class="card toolbar" id="toolbar">
+    <div class="field"><label for="tsSel">Time</label><select id="tsSel"></select></div>
+    <div class="field"><label>Bars</label><div class="stepper"><button id="mDown">−</button><span id="mVal">4</span><button id="mUp">+</button></div></div>
+    <div class="field"><label for="tempo">Tempo</label><input type="range" id="tempo" min="40" max="200" step="1"><span class="tempo-val" id="tempoVal"></span></div>
+    <label class="toggle pr-only"><input type="checkbox" id="countsChk"> Counts</label>
+    <label class="toggle pr-only"><input type="checkbox" id="metroChk"> Metronome</label>
+    <div class="field pr-only"><label for="tiesSel">Ties</label><select id="tiesSel" title="Add ties to the mix"><option value="0">Off</option><option value="1">Easy (on the beat)</option><option value="2">Medium (on the +)</option><option value="3">Hard (anywhere)</option></select></div>
+    <div class="field di-only"><label for="playsSel">Plays</label><select id="playsSel"><option value="0">Unlimited</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+    <div class="actions">
+      <button class="btn pr-only" id="newMixBtn">New mix</button>
+      <button class="btn pr-only soft" id="tapBtn">Tap it</button>
+      <button class="btn di-only" id="newDictBtn">New</button>
+      <button class="btn primary" id="playBtn">▶ Play</button>
+      <button class="btn di-only" id="checkBtn">Check</button>
+      <button class="btn di-only" id="answerBtn">Show answer</button>
+    </div>
+  </div>
+
+  <div class="card" id="staffCard">
+    <div class="status" id="status"></div>
+    <div class="tappad" id="tapPad" hidden>TAP — space bar, or tap here</div>
+    <div class="staff" id="staff"></div>
+    <div id="answerArea"></div>
+  </div>
+
+  <div class="card">
+    <div class="bank-head" id="bankHead"></div>
+    <div class="bank" id="bank"></div>
+  </div>
+</div>
+
+<!-- settings -->
+<div class="modal-bg" id="settingsModal">
+  <div class="modal">
+    <div class="modal-head"><h2>Settings</h2><div class="spacer"></div><button class="btn" data-close>Done</button></div>
+    <div class="modal-body">
+      <div class="tabs" id="setTabs"><button data-tab="lib" class="on">Rhythm library</button><button data-tab="play">Playback</button><button data-tab="io">Import / Export</button></div>
+      <div data-pane="lib"><div class="lib"><div><div class="lib-levels" id="libLevels"></div><button class="btn small" id="addLevelBtn" style="margin-top:8px">+ Add level</button></div><div class="lib-edit" id="libEdit"></div></div>
+        <div class="help">
+          <b>Writing rhythm groups</b> — type durations separated by spaces.
+          <table><tr><td><code>w h q 8 16 32</code></td><td>whole, half, quarter, eighth, sixteenth, 32nd</td></tr>
+          <tr><td><code>q.</code> <code>8..</code></td><td>dotted, double-dotted</td></tr>
+          <tr><td><code>qr</code> <code>8r</code> <code>q.r</code></td><td>rests</td></tr>
+          <tr><td><code>q~ 8</code></td><td>tie to the next note</td></tr>
+          <tr><td><code>(3 8 8 8)</code></td><td>triplet (also <code>(3 q 8)</code>)</td></tr></table>
+          Each group must last a whole number of beats: quarter-note beats in simple meter, dotted-quarter beats in compound meter. Examples: <code>8 8</code>, <code>16 8 16</code>, <code>q. 8</code>, <code>8 8 8</code> (compound).
+        </div>
+      </div>
+      <div data-pane="play" hidden><div class="opt">
+        <div class="row2"><b>Rhythm sound</b><label class="toggle"><input type="radio" name="snd" value="piano"> Piano (note lengths and rests are audible)</label><label class="toggle"><input type="radio" name="snd" value="wood"> Woodblock (attacks only)</label></div>
+        <p>With woodblock, dictation is graded on note attacks only, since lengths can't be heard.</p>
+        <label class="toggle"><input type="checkbox" id="countInChk"> One-bar count-in before playback</label>
+        <label class="toggle"><input type="checkbox" id="clickChk"> Metronome click during playback</label>
+        <label class="toggle"><input type="checkbox" id="numKeysChk"> Show number keys on answer bank (type 1–9 to place)</label>
+        <div><b>Tap it</b>
+          <label class="toggle" style="margin-top:6px"><input type="checkbox" id="tapHearChk"> Play the rhythm while students tap (off = clicks only)</label>
+          <div class="row2" style="margin-top:8px"><label for="tapOffset">Tap delay correction</label><input type="number" id="tapOffset" step="5" style="width:80px;border:1px solid var(--line);border-radius:8px;padding:5px 8px"> ms <button class="btn small" id="calBtn">Calibrate</button></div>
+          <div class="row2" style="margin-top:8px"><label for="tapAccSel">Accuracy</label><select id="tapAccSel"><option value="strict">Strict — on time within 50 ms</option><option value="normal">Normal — on time within 80 ms</option><option value="relaxed">Relaxed — on time within 120 ms</option></select></div>
+          <p style="margin-top:4px">Fast notes get a smaller window: no more than 30% of the gap to the next or previous note.</p>
+          <p id="calMsg" style="margin-top:6px">Audio output delay is measured automatically. Calibrate on each device to remove the rest (keyboard, Bluetooth speakers).</p>
+          <div class="tappad" id="calPad" hidden style="margin-top:8px">TAP — space bar, or tap here</div>
+        </div>
+      </div></div>
+      <div data-pane="io" hidden><div class="opt">
+        <div><b>Library file</b><p>Export saves your library as <code>library.json</code>. Put that file next to <code>index.html</code> in the site's repo and it becomes the default library for every student. Changes made here are otherwise saved only in this browser.</p>
+          <div class="row2" style="margin-top:8px"><button class="btn" id="expJson">Export library.json</button><button class="btn" id="impJsonBtn">Import JSON…</button><input type="file" id="impJson" accept=".json,application/json" hidden></div></div>
+        <div><b>Spreadsheet (CSV)</b><p>Columns: <code>Level, Meter, Notation</code> — one row per group. Meter is <code>simple</code> or <code>compound</code>. From Google Sheets use File → Download → CSV. Importing replaces the library.</p>
+          <div class="row2" style="margin-top:8px"><button class="btn" id="expCsv">Export CSV</button><button class="btn" id="impCsvBtn">Import CSV…</button><input type="file" id="impCsv" accept=".csv,text/csv" hidden></div></div>
+        <div><b>Reset</b><p>Restores the built-in library and removes changes stored in this browser.</p><div class="row2" style="margin-top:8px"><button class="btn" id="resetLib">Reset library to defaults</button></div></div>
+      </div></div>
+    </div>
+  </div>
+</div>
+
+<!-- share score -->
+<div class="modal-bg" id="scoreModal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-head"><h2>Share score</h2><div class="spacer"></div><button class="btn" data-close>Close</button></div>
+    <div class="modal-body opt">
+      <div class="row2"><label for="stuName"><b>Your name</b></label><input type="text" id="stuName" style="flex:1;border:1px solid var(--line);border-radius:8px;padding:6px 9px"></div>
+      <textarea id="scoreText" readonly></textarea>
+      <div class="row2"><button class="btn primary" id="copyScore">Copy</button><span class="hint">Paste into your assignment or an email to your teacher.</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const VF = Vex.Flow;
+const $ = s => document.querySelector(s);
+const EPS = 1e-6;
+
+/* ---------- defaults ---------- */
+const DEFAULT_LIBRARY = [
+  {name:'Level 1', meter:'simple', groups:['q','8 8','q. 8','8 q.','16 16 16 16','8 16 16','16 16 8','16 8 16','8. 16','16 8.','h','8 q 8']},
+  {name:'Level 2: Rests', meter:'simple', groups:['qr','hr','8r 8','8 8r','16r 16 16 16','8r 16 16','16 16 8r','16r 16 8','16r 8.','8.r 16']},
+  {name:'Level 3: Triplets', meter:'simple', groups:['(3 8 8 8)','(3 q 8)','(3 8 q)','(3 8r 8 8)']},
+  {name:'Level 4: Ties', meter:'simple', groups:['q~ 8 8','q~ 8 16 16']},
+  {name:'Level 1', meter:'compound', groups:['q.','q 8','8 8 8','8 q']},
+  {name:'Level 2', meter:'compound', groups:['16 16 16 16 16 16','8 16 16 16 16','16 16 16 16 8','8 16 16 8','16 16 8 8','8 8 16 16','16 16 8 16 16']},
+  {name:'Level 3: Syncopation', meter:'compound', groups:['8. 16 16 16','8. 16 8','8 8. 16','16 16 16 8.']},
+];
+const TIME_SIGS = ['2/4','3/4','4/4','5/4','6/8'];
+const STORE_KEY = 'rhythmtrainer.v2';
+
+/* ---------- storage ---------- */
+function loadStore(){ try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch(e){ return {}; } }
+function saveStore(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch(e){} }
+let store = loadStore();
+if (store.prefs && store.prefs.sound==='tone') store.prefs.sound='piano';
+if (store.defaultsVer!==3){ if (!store.library && store.state) store.state.selected=null; store.defaultsVer=3; }
+if (store.defaultsVer===3){ if (store.state && Array.isArray(store.state.selected)) store.state.selected=store.state.selected.filter(k=>!String(k).startsWith('compound|')); store.defaultsVer=4; }
+store.prefs = Object.assign({sound:'piano', countIn:true, click:true, numKeys:true, name:'', tapHear:false, tapOffset:0, tapAcc:'normal'}, store.prefs||{});
+store.state = Object.assign({mode:'practice', ts:'4/4', measures:4, bpm:90, counts:false, ties:0, plays:0, selected:null, level:0}, store.state||{});
+if (!store.state.cfg) store.state.cfg = {practice:{ts:'4/4', measures:4}, dictation:{ts:'2/4', measures:4}};
+
+let library = null;       // [{name, meter, groups:[string]}]
+
+/* ---------- notation ---------- */
+const DUR = {w:4,h:2,q:1,'8':.5,'16':.25,'32':.125};
+const parseCache = new Map();
+function norm(s){ return String(s).trim().replace(/\s+/g,' ').replace(/\(\s*3\s*/g,'(3 ').replace(/\s*\)/g,')'); }
+function parse(src){
+  const s = norm(src);
+  if (parseCache.has(s)) return parseCache.get(s);
+  const toks = s.match(/\(3|\)|[^\s()]+/g) || [];
+  const items=[], tups=[]; let tup=null, error=null;
+  for (const t of toks){
+    if (t==='(3'){ if (tup){error='Nested triplets aren’t supported';break;} tup={start:items.length}; continue; }
+    if (t===')'){ if (!tup){error='Extra )';break;} tup.end=items.length; if (tup.end===tup.start){error='Empty triplet';break;} tups.push(tup); tup=null; continue; }
+    const m=/^(w|h|q|8|16|32)(\.{0,2})(r?)(~?)$/.exec(t);
+    if (!m){ error='Unknown: "'+t+'"'; break; }
+    const dots=m[2].length; let q=DUR[m[1]]*(dots===1?1.5:dots===2?1.75:1);
+    if (tup) q*=2/3;
+    items.push({base:m[1], dots, rest:!!m[3], tie:!!m[4], q, tup: tup? tups.length : -1});
+  }
+  if (!error && tup) error='Missing )';
+  if (!error && !items.length) error='Empty';
+  if (!error){
+    for (const tp of tups){ const sum=items.slice(tp.start,tp.end).reduce((a,b)=>a+b.q,0)*1.5; if (Math.abs(sum - Math.round(sum*8)/8) > 1e-4) error='Triplet doesn’t add up'; }
+    items.forEach((it,i)=>{ if (it.tie && (it.rest || i===items.length-1 || items[i+1].rest)) error='Tie must join two notes'; });
+  }
+  const len = Math.round(items.reduce((a,b)=>a+b.q,0)*1e6)/1e6;
+  const r = {src:s, items, tups, len, error};
+  parseCache.set(s, r);
+  return r;
+}
+function tsInfo(ts){
+  const [n,d]=ts.split('/').map(Number);
+  const compound = d===8 && n%3===0;
+  const beatQ = compound ? 1.5 : 4/d;
+  const measQ = n*4/d;
+  return {ts, n, d, compound, meter: compound?'compound':'simple', beatQ, measQ, beats: Math.round(measQ/beatQ)};
+}
+function groupKey(meter, notation){ return meter+'|'+norm(notation); }
+function keyParts(k){ const i=k.indexOf('|'); return {meter:k.slice(0,i), src:k.slice(i+1)}; }
+function validateGroup(src, meter){
+  const p = parse(src);
+  if (p.error) return p.error;
+  const beatQ = meter==='compound'?1.5:1;
+  const b = p.len/beatQ;
+  if (Math.abs(b-Math.round(b))>1e-4) return 'Not a whole number of beats';
+  return null;
+}
+function beatsOf(src, meter){ return Math.round(parse(src).len/(meter==='compound'?1.5:1)); }
+function fits(key, ti){ const {meter,src}=keyParts(key); if (meter!==ti.meter) return false; if (validateGroup(src,meter)) return false; return parse(src).len <= ti.measQ+EPS; }
+
+/* ---------- rendering ---------- */
+const CARD_W = 100;
+function cardW(meter){ let w=CARD_W; library.forEach(l=>{ if (l.meter===meter) l.groups.forEach(g=>{ const p=parse(g); if (!p.error) w=Math.max(w, minWidth(p)+10); }); }); return w; }
+const LINE_Y = 50, SVG_H = 100, SVG_H_COUNTS = 112;
+function minWidth(p){ let w=16; for (const it of p.items){ w += it.base==='16'||it.base==='32' ? 17 : 21; if (it.dots) w+=6; } return Math.max(w, 34); }
+function countLabel(o, ti){
+  const r = x => Math.round(x*1000)/1000;
+  if (ti.compound){
+    const b=Math.floor(o/1.5+EPS), f=r(o-b*1.5);
+    if (f===0) return String(b+1);
+    if (f===0.5) return 'ti'; if (f===1) return 'ta';
+    if (f===0.25||f===0.75||f===1.25) return '+';
+    return '';
+  }
+  const b=Math.floor(o+EPS), f=r(o-b);
+  return {0:String(b+1),0.25:'e',0.5:'+',0.75:'a',0.333:'ti',0.667:'ta'}[f] ?? '';
+}
+function drawGroup(host, src, meter, W, opt={}){
+  const p = parse(src);
+  const H = opt.counts ? SVG_H_COUNTS : SVG_H;
+  const renderer = new VF.Renderer(host, VF.Renderer.Backends.SVG);
+  renderer.resize(W, H);
+  const ctx = renderer.getContext();
+  ctx.save(); ctx.setStrokeStyle('#333'); ctx.setLineWidth(1.2);
+  ctx.beginPath(); ctx.moveTo(0, LINE_Y); ctx.lineTo(W, LINE_Y); ctx.stroke(); ctx.restore();
+  if (p.error){ if (opt.crop) cropSvg(host, W); return; }
+  const stave = new VF.Stave(0, 0, W, {space_above_staff_ln:3, left_bar:false, right_bar:false});
+  stave.setConfigForLines([0,1,2,3,4].map(()=>({visible:false})));
+  stave.setBegBarType(VF.Barline.type.NONE); stave.setEndBarType(VF.Barline.type.NONE);
+  stave.setContext(ctx).draw();
+  const ti = opt.ti || tsInfo(meter==='compound'?'6/8':'4/4');
+  let o = opt.startQ || 0;
+  const color = opt.color;
+  const notes = p.items.map((it,ii)=>{
+    const xt = opt.ties || {};
+    const tiedInto = (ii>0 && (p.items[ii-1].tie || (xt.inner && xt.inner.has(ii-1)))) || (ii===0 && xt.tieIn);
+    const dur = it.base + 'd'.repeat(it.dots) + (it.rest?'r':'');
+    const n = new VF.StaveNote({keys:['b/4'], duration:dur, stem_direction:1, auto_stem:false});
+    for (let i=0;i<it.dots;i++) VF.Dot.buildAndAttach([n], {all:true});
+    if (opt.counts){
+      const t = countLabel(o, ti);
+      if (t){ const a = new VF.Annotation((it.rest||tiedInto)?'('+t+')':t); a.setFont('Arial', 11); a.setVerticalJustification(VF.Annotation.VerticalJustify.BOTTOM); n.addModifier(a, 0); }
+    }
+    const nc = (opt.noteColors && opt.noteColors.get(ii)) || color;
+    if (nc) n.setStyle({fillStyle:nc, strokeStyle:nc});
+    o += it.q;
+    return n;
+  });
+  const tuplets = p.tups.map(tp=>{
+    const t = new VF.Tuplet(notes.slice(tp.start,tp.end), {num_notes:3, notes_occupied:2, ratioed:false});
+    return t;
+  });
+  const beamGroups = [meter==='compound' ? new VF.Fraction(3,8) : new VF.Fraction(1,4)];
+  const beams = VF.Beam.generateBeams(notes, {groups:beamGroups, stem_direction:1, beam_rests:false, maintain_stem_directions:true});
+  if (color) beams.forEach(b=>b.setStyle({fillStyle:color, strokeStyle:color}));
+  const voice = new VF.Voice({num_beats:4, beat_value:4}).setMode(VF.Voice.Mode.SOFT);
+  voice.addTickables(notes);
+  new VF.Formatter().joinVoices([voice]).format([voice], Math.max(10, W - 22));
+  voice.draw(ctx, stave);
+  beams.forEach(b=>b.setContext(ctx).draw());
+  tuplets.forEach(t=>t.setContext(ctx).draw());
+  const xt = opt.ties || {};
+  const tieStyle = t=>{ if (color) t.setStyle && t.setStyle({fillStyle:color, strokeStyle:color}); return t; };
+  p.items.forEach((it,i)=>{ if ((it.tie || (xt.inner && xt.inner.has(i))) && notes[i+1]) tieStyle(new VF.StaveTie({first_note:notes[i], last_note:notes[i+1], first_indices:[0], last_indices:[0]})).setContext(ctx).draw(); });
+  // positions for ties that cross into the next box (drawn by drawCrossTies)
+  host.dataset.noteX = JSON.stringify(notes.map(n=>Math.round((n.getNoteHeadBeginX()+n.getNoteHeadEndX())/2)));
+  host.dataset.tieOutX = notes[notes.length-1].getTieRightX();
+  host.dataset.tieInX = notes[0].getTieLeftX();
+  if (opt.crop) cropSvg(host, W);
+}
+function cropSvg(host, W){ const svg=host.querySelector('svg'); if (!svg) return; svg.setAttribute('viewBox', `0 -10 ${W} 82`); svg.setAttribute('height', 82); svg.style.height='82px'; svg.style.overflow='visible'; }
+function drawRowStart(host, W, ti, showTs, counts){
+  const H = counts ? SVG_H_COUNTS : SVG_H;
+  const renderer = new VF.Renderer(host, VF.Renderer.Backends.SVG);
+  renderer.resize(W, H);
+  const ctx = renderer.getContext();
+  ctx.save(); ctx.setStrokeStyle('#333'); ctx.setLineWidth(1.2);
+  ctx.beginPath(); ctx.moveTo(4, LINE_Y); ctx.lineTo(W, LINE_Y); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(4.5, LINE_Y-18); ctx.lineTo(4.5, LINE_Y+18); ctx.stroke(); ctx.restore();
+  const stave = new VF.Stave(0, 0, W, {space_above_staff_ln:3, left_bar:false, right_bar:false});
+  stave.setConfigForLines([0,1,2,3,4].map(()=>({visible:false})));
+  stave.setBegBarType(VF.Barline.type.NONE); stave.setEndBarType(VF.Barline.type.NONE);
+  stave.addClef('percussion');
+  if (showTs) stave.addTimeSignature(ti.ts);
+  stave.setContext(ctx).draw();
+}
+
+/* layout: measures = [{cells:[{beats, kind, ...}]}] */
+function layout(container, ti, measures, beatW, opts){
+  container.innerHTML='';
+  const avail = Math.max(300, container.clientWidth);
+  const startW = opts.startW || 78;
+  const natW = ti.beats*beatW;
+  let perRow = Math.max(1, Math.floor((avail-startW)/natW));
+  perRow = Math.min(perRow, measures.length || 1);
+  let bw = (avail-startW)/(perRow*ti.beats);
+  bw = Math.min(bw, beatW*1.9);
+  if (bw < beatW*0.75) bw = beatW*0.75;
+  const out=[];
+  for (let r=0; r*perRow<measures.length; r++){
+    const row = document.createElement('div'); row.className='row';
+    const rs = document.createElement('div'); rs.className='rowstart'; row.appendChild(rs);
+    drawRowStart(rs, startW, ti, r===0, opts.counts);
+    measures.slice(r*perRow,(r+1)*perRow).forEach((m,i)=>{
+      const mi = r*perRow+i;
+      const md = document.createElement('div'); md.className='measure'; md.dataset.m=mi;
+      if (mi===measures.length-1) md.classList.add('final');
+      m.cells.forEach(c=>{
+        const cd = document.createElement('div'); cd.className='cell';
+        const w = Math.round(c.beats*bw);
+        cd.style.width = w+'px';
+        opts.cell(cd, c, mi, w);
+        md.appendChild(cd);
+      });
+      row.appendChild(md); out.push(md);
+    });
+    container.appendChild(row);
+  }
+  return out;
+}
+function beatWidthFor(keys, ti){
+  let bw = ti.compound ? 72 : 60;
+  for (const k of keys){ const {src,meter}=keyParts(k); const p=parse(src); if (p.error) continue; const b=Math.max(1,beatsOf(src,meter)); bw=Math.max(bw, minWidth(p)/b); }
+  return bw;
+}
+
+/* ---------- generation ---------- */
+function shuffle(a){ for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function fillMeasure(keys, ti){
+  const opts = keys.map(k=>({k, beats:beatsOf(keyParts(k).src, ti.meter)})).filter(o=>o.beats>0);
+  const dfs = rem => { if (rem===0) return []; for (const o of shuffle(opts.filter(o=>o.beats<=rem))){ const r=dfs(rem-o.beats); if (r) return [o.k, ...r]; } return null; };
+  return dfs(ti.beats);
+}
+function generate(keys, ti, count){
+  const res=[]; let prev=null;
+  for (let i=0;i<count;i++){
+    let m=null;
+    for (let t=0;t<6;t++){ m=fillMeasure(keys, ti); if (!m || keys.length<2 || m.join()!==prev) break; }
+    if (!m) return null;
+    res.push(m); prev=m.join();
+  }
+  return res;
+}
+/* measure as key list -> placements [{k, b}] */
+function toPlacements(list, ti){ let b=0; return list.map(k=>{ const p={k, b}; b+=beatsOf(keyParts(k).src, ti.meter); return p; }); }
+function events(placements, ti){
+  const ev=[]; let tied=null;
+  for (const pl of [...placements].sort((a,b)=>a.b-b.b)){
+    let o = pl.b*ti.beatQ;
+    parse(keyParts(pl.k).src).items.forEach((it,idx)=>{
+      if (it.rest){ tied=null; }
+      else if (tied){ tied.dur += it.q; }
+      else { ev.push({o, dur:it.q}); }
+      const isTie = it.tie || (pl.tieIdx && pl.tieIdx.has(idx));
+      if (!it.rest) tied = isTie ? (tied || ev[ev.length-1]) : null;
+      o += it.q;
+    });
+  }
+  return ev;
+}
+function sameMeasure(a, b, ti, withDur){
+  const ea=events(a,ti), eb=events(b,ti);
+  if (ea.length!==eb.length) return false;
+  return ea.every((e,i)=>Math.abs(e.o-eb[i].o)<1e-3 && (!withDur || Math.abs(e.dur-eb[i].dur)<1e-3));
+}
+
+/* ---------- audio ---------- */
+let actx=null; const live={nodes:[], timers:[], playing:false};
+function ac(){ if (!actx) actx = new (window.AudioContext||window.webkitAudioContext)(); if (actx.state==='suspended') actx.resume(); return actx; }
+function env(g, t, peak, a, hold, rel){ g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+a); g.gain.setValueAtTime(peak,t+a+hold); g.gain.exponentialRampToValueAtTime(0.0001,t+a+hold+rel); }
+function sClick(t, accent, track=true){
+  const c=ac(), o=c.createOscillator(), g=c.createGain();
+  o.type='sine'; o.frequency.value = accent?1760:1175;
+  env(g,t,accent?0.45:0.28,0.002,0.005,0.045); o.connect(g).connect(c.destination); o.start(t); o.stop(t+0.08);
+  if (track) live.nodes.push(o);
+}
+function sNote(t, dur){
+  const c=ac();
+  if (store.prefs.sound==='wood'){
+    const o=c.createOscillator(), g=c.createGain(), f=c.createBiquadFilter();
+    o.type='triangle'; o.frequency.setValueAtTime(820,t); o.frequency.exponentialRampToValueAtTime(600,t+0.06);
+    f.type='bandpass'; f.frequency.value=900; f.Q.value=3;
+    env(g,t,0.9,0.002,0.01,0.09); o.connect(f).connect(g).connect(c.destination); o.start(t); o.stop(t+0.15); live.nodes.push(o);
+    return;
+  }
+  const g=c.createGain(); g.connect(c.destination);
+  const hold=Math.max(0.06, dur*0.95);
+  g.gain.setValueAtTime(0.85, t); g.gain.setValueAtTime(0.85, t+hold); g.gain.exponentialRampToValueAtTime(0.0001, t+hold+0.12);
+  if (pianoBuf){
+    const src=c.createBufferSource(); src.buffer=pianoBuf; src.connect(g); src.start(t); src.stop(t+hold+0.15); live.nodes.push(src);
+    return;
+  }
+  // fallback: synthesized piano-like tone (decaying partials)
+  const f0=523.25, parts=[[1,0.5,1.6],[2,0.22,1.0],[3,0.1,0.7],[4,0.06,0.5],[5,0.03,0.35]];
+  for (const [h,amp,dec] of parts){
+    const o=c.createOscillator(), pg=c.createGain();
+    o.type='sine'; o.frequency.value=f0*h*(1+0.0004*h*h);
+    pg.gain.setValueAtTime(0.0001,t); pg.gain.exponentialRampToValueAtTime(amp*0.5,t+0.004); pg.gain.exponentialRampToValueAtTime(0.0001,t+dec);
+    o.connect(pg).connect(g); o.start(t); o.stop(t+Math.min(dec, hold+0.15)); live.nodes.push(o);
+  }
+}
+let pianoBuf=null;
+const PIANO_URLS=['piano-C5.mp3','https://cdn.jsdelivr.net/gh/gleitz/midi-js-soundfonts@gh-pages/FluidR3_GM/acoustic_grand_piano-mp3/C5.mp3'];
+async function loadPiano(){
+  for (const u of PIANO_URLS){
+    try { const r=await fetch(u); if (!r.ok) continue; const ab=await r.arrayBuffer(); pianoBuf=await ac().decodeAudioData(ab); return; } catch(e){}
+  }
+}
+function stopAll(){
+  live.nodes.forEach(n=>{try{n.stop(0);}catch(e){}}); live.nodes=[];
+  live.timers.forEach(clearTimeout); live.timers=[]; live.playing=false;
+  document.querySelectorAll('.cell.playing').forEach(e=>e.classList.remove('playing'));
+  if (typeof tap!=='undefined' && tap.run){ tap.run=null; showTapPad(false); updateTapBtn(); }
+  updatePlayBtn();
+}
+/* measures: array of placements arrays; cellsByMeasure: DOM measure elements for highlight */
+function playRhythm(measures, ti, bpm, measureEls, onDone, opts={}){
+  stopAll();
+  const c=ac(); const secQ = 60/bpm/ti.beatQ; const secBeat=60/bpm;
+  let t0 = c.currentTime + 0.12;
+  if (store.prefs.countIn || opts.forceCountIn){ for (let b=0;b<ti.beats;b++) sClick(t0+b*secBeat, b===0); t0 += ti.beats*secBeat; }
+  measures.forEach((pls, mi)=>{
+    const base = t0 + mi*ti.measQ*secQ;
+    if (store.prefs.click) for (let b=0;b<ti.beats;b++) sClick(base+b*secBeat, b===0);
+
+    if (measureEls && measureEls[mi]){
+      const cells=[...measureEls[mi].querySelectorAll('.cell')];
+      pls.forEach((pl,i)=>{
+        const cell=cells.find(cd=>+cd.dataset.b===pl.b) || cells[i]; if (!cell) return;
+        const start=base+pl.b*secBeat, end=start+beatsOf(keyParts(pl.k).src,ti.meter)*secBeat;
+        live.timers.push(setTimeout(()=>cell.classList.add('playing'), (start-c.currentTime)*1000));
+        live.timers.push(setTimeout(()=>cell.classList.remove('playing'), (end-c.currentTime)*1000-20));
+      });
+    }
+  });
+  const all = measures.flatMap((pls,mi)=>pls.map(p=>Object.assign({}, p, {b:p.b+mi*ti.beats})));
+  if (!opts.silent) for (const e of events(all, ti)) sNote(t0+e.o*secQ, e.dur*secQ);
+  const end = t0 + measures.length*ti.measQ*secQ;
+  live.playing=true; updatePlayBtn();
+  live.timers.push(setTimeout(()=>{ live.playing=false; updatePlayBtn(); onDone&&onDone(); }, (end-c.currentTime)*1000+(opts.tail||150)));
+  return {t0, secQ, secBeat, end};
+}
+/* free metronome */
+const metro={on:false, next:0, beat:0, timer:null};
+function metroStart(){
+  const c=ac(); metro.on=true; metro.next=c.currentTime+0.08; metro.beat=0;
+  metro.timer=setInterval(()=>{
+    const ti=tsInfo(S.ts), secBeat=60/S.bpm;
+    while (metro.next < c.currentTime+0.12){ sClick(metro.next, metro.beat%ti.beats===0, false); metro.next+=secBeat; metro.beat++; }
+  }, 25);
+}
+function metroStop(){ metro.on=false; clearInterval(metro.timer); }
+
+/* ---------- app state ---------- */
+const S = store.state;
+let selected = new Set();
+let mix = null;          // practice: array of key-lists
+let dict = null;         // {answer:[key lists], placed:[[{k,b}]], cursor:{m,b}|null, checked, results, playsUsed, scored, showAnswer}
+const NEW_DICT = ()=>({exercises:0, bars:0, barsRight:0, perfect:0, since:Date.now()});
+const NEW_TAP = ()=>({runs:0, notes:0, good:0, close:0, miss:0, extra:0, sumDt:0, hits:0, perfect:0, since:Date.now()});
+store.sessions = store.sessions || {};
+store.sessions.dict = Object.assign(NEW_DICT(), store.sessions.dict||{});
+store.sessions.tap = Object.assign(NEW_TAP(), store.sessions.tap||{});
+const session = store.sessions.dict, tapSess = store.sessions.tap;
+function resetSession(){
+  const which = S.mode==='practice' ? 'tapping' : 'dictation';
+  if (!confirm(`Start fresh? This clears your ${which} score for this session.`)) return;
+  if (S.mode==='practice'){ Object.assign(tapSess, NEW_TAP()); tap.result=null; renderStaff(); }
+  else Object.assign(session, NEW_DICT());
+  saveStore(); renderStatus(); toast('Score reset');
+}
+function sessionButtons(){ return ` <button class="btn small" id="shareScoreBtn">Share score</button> <button class="btn small" id="resetScoreBtn">Reset</button>`; }
+function bindSessionButtons(){ const sb=$('#shareScoreBtn'); if (sb) sb.onclick=openScore; const rb=$('#resetScoreBtn'); if (rb) rb.onclick=resetSession; }
+
+function allKeys(){ const s=[]; library.forEach(l=>l.groups.forEach(g=>s.push(groupKey(l.meter,g)))); return s; }
+function levelsForMeter(meter){ return library.map((l,i)=>({l,i})).filter(x=>x.l.meter===meter); }
+function fittingSelected(ti){ const known=new Set(allKeys()); return [...selected].filter(k=>known.has(k) && fits(k,ti)); }
+function availableTs(){ const ms=new Set(library.map(l=>l.meter)); const t=TIME_SIGS.filter(x=>ms.has(tsInfo(x).meter)); return t.length?t:['4/4']; }
+function fillTsSelect(){ const t=availableTs(); $('#tsSel').innerHTML=t.map(x=>`<option>${x}</option>`).join(''); if (!t.includes(S.ts)) setTs(t.includes('4/4')?'4/4':t[0]); $('#tsSel').value=S.ts; }
+function setTs(ts){ S.ts=ts; S.cfg[S.mode].ts=ts; }
+function ensureSelection(ti){
+  if (fittingSelected(ti).length) return;
+  const lv = levelsForMeter(ti.meter)[0];
+  if (lv) lv.l.groups.forEach(g=>{ const k=groupKey(lv.l.meter,g); if (fits(k,ti)) selected.add(k); });
+}
+function persist(){ S.selected=[...selected]; saveStore(); }
+
+/* ---------- UI: toolbar ---------- */
+function initToolbar(){
+  fillTsSelect(); $('#mVal').textContent=S.measures; $('#tempo').value=S.bpm; $('#countsChk').checked=S.counts; $('#playsSel').value=String(S.plays);
+  updateTempoLabel();
+  $('#tsSel').onchange=e=>{ setTs(e.target.value); const ti=tsInfo(S.ts); ensureSelection(ti); const lv=levelsForMeter(ti.meter); if (!lv.some(x=>x.i===S.level) && lv[0]) S.level=lv[0].i; persist(); stopAll(); newExercise(); renderBank(); };
+  $('#mDown').onclick=()=>{ if (S.measures>1){ S.measures--; S.cfg[S.mode].measures=S.measures; $('#mVal').textContent=S.measures; persist(); newExercise(); } };
+  $('#mUp').onclick=()=>{ if (S.measures<16){ S.measures++; S.cfg[S.mode].measures=S.measures; $('#mVal').textContent=S.measures; persist(); newExercise(); } };
+  $('#tempo').oninput=e=>{ S.bpm=+e.target.value; updateTempoLabel(); persist(); };
+  $('#tiesSel').value=String(S.ties|0);
+  $('#tiesSel').onchange=e=>{ S.ties=+e.target.value; persist(); stopAll(); applyTies(); tap.result=null; renderStaff(); renderStatus(); };
+  $('#tapBtn').onclick=startTap;
+  $('#tapPad').addEventListener('pointerdown', e=>{ e.preventDefault(); recordTap(e); });
+  $('#countsChk').onchange=e=>{ S.counts=e.target.checked; persist(); renderStaff(); };
+  $('#metroChk').onchange=e=>{ e.target.checked?metroStart():metroStop(); };
+  $('#playsSel').onchange=e=>{ S.plays=+e.target.value; persist(); renderStatus(); updatePlayBtn(); };
+  $('#newMixBtn').onclick=()=>{ stopAll(); newMix(); };
+  $('#newDictBtn').onclick=()=>{ stopAll(); newDictation(); };
+  $('#playBtn').onclick=onPlay;
+  $('#checkBtn').onclick=checkDictation;
+  $('#answerBtn').onclick=()=>{ if (!dict) return; dict.showAnswer=!dict.showAnswer; if (dict.showAnswer && !dict.checked) checkDictation(); renderAnswer(); $('#answerBtn').textContent=dict.showAnswer?'Hide answer':'Show answer'; };
+  document.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+}
+function updateTempoLabel(){ const ti=tsInfo(S.ts); $('#tempoVal').innerHTML=`<svg class="q" viewBox="0 0 14 22" width="11" height="17"><ellipse cx="5" cy="18" rx="4.4" ry="3.2" transform="rotate(-22 5 18)"/><rect x="8.4" y="1" width="1.4" height="17"/>${ti.compound?'<circle cx="12.6" cy="18" r="1.4"/>':''}</svg> = ${S.bpm}`; }
+function updatePlayBtn(){
+  const b=$('#playBtn');
+  if (live.playing){ b.textContent='■ Stop'; b.disabled=false; return; }
+  if (S.mode==='dictation' && dict){
+    const lim=S.plays; const left = lim ? lim-dict.playsUsed : null;
+    b.textContent = lim ? `▶ Play (${Math.max(0,left)} left)` : '▶ Play';
+    b.disabled = lim && left<=0 && !dict.checked;
+  } else { b.textContent='▶ Play'; b.disabled=false; }
+}
+function onPlay(){
+  if (live.playing){ stopAll(); return; }
+  const ti=tsInfo(S.ts);
+  if (S.mode==='practice'){
+    if (!mix) return;
+    if (metro.on){ metroStop(); $('#metroChk').checked=false; }
+    playRhythm(practicePlacements(ti), ti, S.bpm, [...document.querySelectorAll('#staff .measure')]);
+  } else {
+    if (!dict) return;
+    const limited = S.plays && !dict.checked;
+    if (limited && dict.playsUsed>=S.plays) return;
+    if (!dict.checked) dict.playsUsed++;
+    renderStatus();
+    const els = dict.showAnswer ? [...document.querySelectorAll('#answerArea .measure')] : null;
+    playRhythm(dict.answer.map(m=>toPlacements(m,ti)), ti, S.bpm, els);
+  }
+}
+function setMode(m){
+  stopAll(); if (metro.on){ metroStop(); $('#metroChk').checked=false; }
+  S.mode=m;
+  const c=S.cfg[m]; S.ts=c.ts; S.measures=c.measures;
+  fillTsSelect(); $('#mVal').textContent=S.measures; updateTempoLabel();
+  ensureSelection(tsInfo(S.ts)); persist();
+  if (m==='practice' && mix && mix.tsKey!==S.ts+'/'+S.measures) mix=null;
+  if (m==='dictation' && dict && dict.tsKey!==S.ts+'/'+S.measures) dict=null;
+  document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on', b.dataset.mode===m));
+  document.querySelectorAll('.pr-only').forEach(e=>e.style.display = m==='practice'?'':'none');
+  document.querySelectorAll('.di-only').forEach(e=>e.style.display = m==='dictation'?'':'none');
+  bankSelectMode=false;
+  if (m==='practice' && !mix) newMix();
+  if (m==='dictation' && !dict) newDictation();
+  renderAll();
+}
+function newExercise(){ updateTempoLabel(); if (S.mode==='practice') newMix(); else newDictation(); }
+
+/* ---------- practice ---------- */
+function newMix(){
+  const ti=tsInfo(S.ts); const keys=fittingSelected(ti);
+  mix = keys.length ? generate(keys, ti, S.measures) : null;
+  if (mix){ mix.tsKey=S.ts+'/'+S.measures; applyTies(); }
+  tap.result=null;
+  renderStaff(); renderStatus();
+}
+
+/* ---------- tap it (practice) ---------- */
+const tap={run:null, result:null};
+const calib={run:null};
+const TAP_ACC={strict:{good:0.05, close:0.12}, normal:{good:0.08, close:0.16}, relaxed:{good:0.12, close:0.22}};
+const TAP_COL={good:'#1a7f43', close:'#d97706', miss:'#c23b22', extra:'#c23b22'};
+function ctxTimeOf(ev){
+  const c=ac(); const ts=ev.timeStamp;
+  if (c.getOutputTimestamp){ const o=c.getOutputTimestamp(); if (o && o.performanceTime>0) return o.contextTime + (ts-o.performanceTime)/1000; }
+  const lat=(c.outputLatency||0)+(c.baseLatency||0);
+  return c.currentTime - (performance.now()-ts)/1000 - lat;
+}
+function attacks(pls, ti){
+  const res=[]; let tied=false;
+  pls.forEach((x,mi)=>x.forEach((pl,gi)=>{
+    let o=(pl.b+mi*ti.beats)*ti.beatQ;
+    parse(keyParts(pl.k).src).items.forEach((it,idx)=>{
+      if (it.rest) tied=false;
+      else { if (!tied) res.push({o, m:mi, gi, i:idx}); tied = it.tie || !!(pl.tieIdx && pl.tieIdx.has(idx)); }
+      o+=it.q;
+    });
+  }));
+  return res;
+}
+function startTap(){
+  if (tap.run){ stopAll(); return; }
+  if (!mix) return;
+  if (metro.on){ metroStop(); $('#metroChk').checked=false; }
+  if (document.activeElement) document.activeElement.blur();
+  tap.result=null; renderStaff();
+  const ti=tsInfo(S.ts); const pls=practicePlacements(ti);
+  const att=attacks(pls, ti);
+  const r=playRhythm(pls, ti, S.bpm, null, ()=>finishTap(), {silent:!store.prefs.tapHear, forceCountIn:true, tail:600});
+  tap.run={ti, att, t0:r.t0, secQ:r.secQ, secBeat:r.secBeat, taps:[]};
+  showTapPad(true); updateTapBtn(); renderStatus();
+  // count-in cue in time with the clicks: ... 1 2 Ready Go!
+  const c=ac(), lat=(c.outputLatency||0)+(c.baseLatency||0), pad=$('#tapPad');
+  const words=[]; for (let i=0;i<ti.beats;i++) words.push(String(i+1));
+  words[ti.beats-1]='Go!'; if (ti.beats>1) words[ti.beats-2]='Ready';
+  pad.textContent=''; pad.classList.add('cue');
+  words.forEach((w,i)=>{
+    const at=r.t0-(ti.beats-i)*r.secBeat;
+    live.timers.push(setTimeout(()=>{ pad.textContent=w; pad.classList.toggle('go', w==='Go!'); pad.classList.add('beat'); setTimeout(()=>pad.classList.remove('beat'),120); }, (at-c.currentTime+lat)*1000));
+  });
+  live.timers.push(setTimeout(()=>{ pad.classList.remove('cue','go'); pad.textContent='TAP — space bar, or tap here'; }, (r.t0+r.secBeat*0.6-c.currentTime+lat)*1000));
+}
+function recordTap(ev){
+  if (!tap.run) return;
+  tap.run.taps.push(ctxTimeOf(ev) - (store.prefs.tapOffset||0)/1000);
+}
+function finishTap(){
+  const run=tap.run; if (!run) return;
+  tap.run=null; showTapPad(false); updateTapBtn();
+  tap.result=gradeTaps(run);
+  const R=tap.result;
+  if (R.exp.length){
+    tapSess.runs++; tapSess.notes+=R.exp.length; tapSess.good+=R.good; tapSess.close+=R.close; tapSess.miss+=R.miss; tapSess.extra+=R.extra.length;
+    R.exp.forEach(e=>{ if (e.dt!==null){ tapSess.sumDt+=e.dt; tapSess.hits++; } });
+    if (R.good===R.exp.length && !R.extra.length) tapSess.perfect++;
+    tapSess.last={good:R.good, close:R.close, miss:R.miss, extra:R.extra.length, n:R.exp.length};
+    saveStore();
+  }
+  renderStaff(); renderStatus();
+}
+function gradeTaps(run){
+  const exp=run.att.map(a=>Object.assign({}, a, {t:run.t0+a.o*run.secQ, status:'miss', dt:null}));
+  const taps=run.taps.filter(t=>t>run.t0-0.3).sort((a,b)=>a-b).map(t=>({t, used:false}));
+  exp.forEach((e,k)=>{
+    const gp = k>0 ? e.t-exp[k-1].t : 1, gn = k<exp.length-1 ? exp[k+1].t-e.t : 1;
+    const A = TAP_ACC[store.prefs.tapAcc] || TAP_ACC.normal;
+    const gap = Math.min(gp,gn);
+    const win = Math.min(A.close, 0.5*gap), onTime = Math.min(A.good, 0.3*gap);
+    let best=null;
+    for (const tp of taps){ if (tp.used) continue; const d=tp.t-e.t; if (Math.abs(d)<=win && (!best || Math.abs(d)<Math.abs(best.t-e.t))) best=tp; }
+    if (best){ best.used=true; e.dt=best.t-e.t; e.status = Math.abs(e.dt) <= onTime ? 'good' : 'close'; }
+  });
+  const extra=taps.filter(t=>!t.used).map(tp=>{ let k=0; exp.forEach((e,j)=>{ if (Math.abs(e.t-tp.t)<Math.abs(exp[k].t-tp.t)) k=j; }); return {k, dt:tp.t-exp[k].t}; });
+  const hit=exp.filter(e=>e.dt!==null);
+  const avg = hit.length ? hit.reduce((a,e)=>a+e.dt,0)/hit.length : 0;
+  return {exp, extra, secBeat:run.secBeat, good:exp.filter(e=>e.status==='good').length, close:exp.filter(e=>e.status==='close').length, miss:exp.filter(e=>e.status==='miss').length, avg};
+}
+function tapColors(){
+  const out={}; if (!tap.result) return out;
+  tap.result.exp.forEach(e=>{ const k=e.m+':'+e.gi; (out[k]=out[k]||new Map()).set(e.i, TAP_COL[e.status]); });
+  return out;
+}
+function drawTapTicks(host){
+  host.querySelectorAll('svg.tapticks').forEach(e=>e.remove());
+  const R=tap.result; if (!R) return;
+  const hb=host.getBoundingClientRect();
+  const cellOf=(m,gi)=>host.querySelector(`.cell[data-m="${m}"][data-gi="${gi}"]`);
+  const pos=(e, dt)=>{ const cd=cellOf(e.m,e.gi); if (!cd) return null; const r=cd.getBoundingClientRect(); const xs=JSON.parse(cd.dataset.noteX||'[]'); const pxBeat=r.width/(+cd.dataset.beats||1); return {x:r.left-hb.left+(xs[e.i]||0)+dt/R.secBeat*pxBeat, y:r.top-hb.top+LINE_Y+9}; };
+  let html='';
+  R.exp.forEach(e=>{ if (e.dt===null) return; const p=pos(e,e.dt); if (p) html+=`<rect x="${p.x-1.5}" y="${p.y}" width="3" height="11" rx="1.5" fill="${TAP_COL[e.status]}"/>`; });
+  R.extra.forEach(x=>{ const p=pos(R.exp[x.k], x.dt); if (p) html+=`<rect x="${p.x-1.5}" y="${p.y}" width="3" height="11" rx="1.5" fill="none" stroke="${TAP_COL.extra}" stroke-width="1.2"/>`; });
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('class','tapticks');
+  svg.style.cssText=`position:absolute;left:0;top:0;width:${hb.width}px;height:${host.scrollHeight}px;pointer-events:none;overflow:visible`;
+  svg.innerHTML=html; host.appendChild(svg);
+}
+function tapSummary(){
+  const R=tap.result; if (!R) return '';
+  const n=R.exp.length, ms=Math.round(Math.abs(R.avg)*1000);
+  const lean = R.good+R.close ? (ms<10 ? 'right on average' : `${ms} ms ${R.avg>0?'late':'early'} on average`) : '';
+  return `<span class="pill ${R.good===n && !R.extra.length?'ok':'bad'}">${R.good} / ${n} on time</span>`
+    + `<span><b style="color:${TAP_COL.close}">${R.close}</b> close · <b style="color:${TAP_COL.miss}">${R.miss}</b> missed · <b>${R.extra.length}</b> extra tap${R.extra.length===1?'':'s'}${lean?' · '+lean:''}</span>`;
+}
+function showTapPad(on){ const p=$('#tapPad'); if (!p) return; p.hidden=!on; if (!on){ p.classList.remove('cue','go','beat'); p.textContent='TAP — space bar, or tap here'; } }
+function updateTapBtn(){ const b=$('#tapBtn'); if (b) b.textContent = tap.run ? '■ Stop tapping' : 'Tap it'; }
+/* latency calibration */
+function startCalib(){
+  if (calib.run) return;
+  stopAll(); const c=ac(); const secBeat=60/100, n=12, t0=c.currentTime+0.3;
+  for (let i=0;i<n;i++) sClick(t0+i*secBeat, i%4===0);
+  calib.run={t0, secBeat, n, taps:[]};
+  $('#calPad').hidden=false; $('#calMsg').textContent='Tap along with the clicks (space bar or the pad). The first four are a count-in.';
+  if (document.activeElement) document.activeElement.blur();
+  live.timers.push(setTimeout(finishCalib, (t0+n*secBeat-c.currentTime)*1000+400));
+}
+function calTap(ev){ if (!calib.run) return; calib.run.taps.push(ctxTimeOf(ev)); const pad=$('#calPad'); pad.classList.add('hit'); setTimeout(()=>pad.classList.remove('hit'),90); }
+function finishCalib(){
+  const r=calib.run; calib.run=null; $('#calPad').hidden=true; if (!r) return;
+  const d=[];
+  for (let i=4;i<r.n;i++){ const ct=r.t0+i*r.secBeat; let best=null; r.taps.forEach(t=>{ if (Math.abs(t-ct)<0.25 && (best===null || Math.abs(t-ct)<Math.abs(best))) best=t-ct; }); if (best!==null) d.push(best); }
+  if (d.length<4){ $('#calMsg').textContent='Not enough taps lined up with the clicks. Try again.'; return; }
+  d.sort((a,b)=>a-b); const med=d[Math.floor(d.length/2)];
+  store.prefs.tapOffset=Math.round(med*1000); saveStore(); $('#tapOffset').value=store.prefs.tapOffset;
+  $('#calMsg').textContent=`Done. Your taps land ${Math.abs(store.prefs.tapOffset)} ms ${store.prefs.tapOffset>=0?'after':'before'} the click; that amount is now subtracted.`;
+}
+
+/* ---------- added ties (practice) ---------- */
+function tiePath(x1, x2, y){
+  const d=x2-x1, h=Math.min(9, 3+d*0.08), m=(x1+x2)/2;
+  return `M${x1} ${y} Q${m} ${y+h*2} ${x2} ${y} Q${m} ${y+h*2-2.6} ${x1} ${y}Z`;
+}
+function drawCrossTies(host){
+  host.style.position='relative';
+  host.querySelectorAll('svg.crossties').forEach(e=>e.remove());
+  const cells=[...host.querySelectorAll('.cell')];
+  const hb=host.getBoundingClientRect();
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('class','crossties');
+  svg.style.cssText=`position:absolute;left:0;top:0;width:${hb.width}px;height:${host.scrollHeight}px;pointer-events:none;overflow:visible`;
+  let html='';
+  cells.forEach((a,i)=>{
+    if (!a.dataset.tieOut || !cells[i+1]) return;
+    const b=cells[i+1];
+    const ra=a.getBoundingClientRect(), rb=b.getBoundingClientRect();
+    const x1=ra.left-hb.left+(+a.dataset.tieOutX)+2, y1=ra.top-hb.top+LINE_Y+7;
+    const x2=rb.left-hb.left+(+b.dataset.tieInX)-2, y2=rb.top-hb.top+LINE_Y+7;
+    if (Math.abs(y1-y2)<2) html+=`<path d="${tiePath(x1,x2,y1)}"/>`;
+    else { html+=`<path d="${tiePath(x1, ra.right-hb.left+6, y1)}"/>`; html+=`<path d="${tiePath(rb.left-hb.left-12, x2, y2)}"/>`; }
+  });
+  svg.innerHTML=html; svg.setAttribute('fill','#000');
+  host.appendChild(svg);
+}
+const TIE_LEVELS = {0:'Off', 1:'Easy', 2:'Medium', 3:'Hard'};
+function cellTies(m, gi){ return (mix && mix.tieMap && mix.tieMap[m+':'+gi]) || null; }
+function practicePlacements(ti){
+  return mix.map((list,mi)=>toPlacements(list,ti).map((p,gi)=>{
+    const t=cellTies(mi,gi); if (!t) return p;
+    const idx=new Set(t.inner); if (t.tieOut) idx.add(parse(keyParts(p.k).src).items.length-1);
+    return Object.assign({}, p, {tieIdx:idx});
+  }));
+}
+function applyTies(){
+  if (!mix) return;
+  mix.tieMap = {};
+  const lvl = S.ties|0; if (!lvl) return;
+  const ti = tsInfo(S.ts);
+  // every note in order, with its absolute start
+  const notes=[];
+  mix.forEach((list,m)=>{ toPlacements(list,ti).forEach((pl,gi)=>{
+    let o = m*ti.measQ + pl.b*ti.beatQ;
+    parse(keyParts(pl.k).src).items.forEach((it,i)=>{ notes.push({m, gi, i, o, rest:it.rest, tie:it.tie, tup:it.tup}); o+=it.q; });
+  }); });
+  const near=(x,y)=>Math.abs(x-y)<1e-4;
+  const cands=[];
+  for (let k=0;k<notes.length-1;k++){
+    const a=notes[k], b=notes[k+1];
+    if (a.rest || b.rest || a.tie) continue;                 // no rests, no doubled ties
+    if (k>0 && notes[k-1].tie) continue;                       // a is already tied into
+    if (b.tie) continue;                                       // avoid chains
+    if (a.m===b.m && a.gi===b.gi && a.tup>=0 && a.tup===b.tup) continue; // not inside one triplet
+    const pos = b.o - b.m*ti.measQ, f = pos - Math.floor(pos/ti.beatQ+1e-6)*ti.beatQ;
+    const onBeat = near(f,0) || near(f,ti.beatQ);
+    const on8th = onBeat || near(f,0.5) || near(f,1);
+    const crossBar = a.m!==b.m;
+    if (lvl===1 && (crossBar || !onBeat)) continue;
+    if (lvl===2 && !on8th) continue;
+    cands.push(k);
+  }
+  const want = Math.max(1, Math.round(S.measures * ({1:0.75,2:1,3:1.4}[lvl])));
+  const used=new Set(); let n=0;
+  for (const k of shuffle(cands)){
+    if (n>=want) break;
+    if (used.has(k) || used.has(k+1) || used.has(k-1)) continue;  // keep ties separate
+    used.add(k); n++;
+    const a=notes[k], b=notes[k+1];
+    const ka=a.m+':'+a.gi, kb=b.m+':'+b.gi;
+    mix.tieMap[ka] = mix.tieMap[ka] || {inner:new Set(), tieIn:false, tieOut:false};
+    if (ka===kb) mix.tieMap[ka].inner.add(a.i);
+    else { mix.tieMap[ka].tieOut=true; mix.tieMap[kb] = mix.tieMap[kb] || {inner:new Set(), tieIn:false, tieOut:false}; mix.tieMap[kb].tieIn=true; }
+  }
+}
+
+/* ---------- dictation ---------- */
+function newDictation(){
+  const ti=tsInfo(S.ts); const keys=fittingSelected(ti);
+  const ans = keys.length ? generate(keys, ti, S.measures) : null;
+  dict = ans ? {tsKey:S.ts+'/'+S.measures, answer:ans, placed:ans.map(()=>[]), cursor:{m:0,b:0}, checked:false, results:null, playsUsed:0, scored:false, showAnswer:false} : null;
+  $('#answerBtn').textContent='Show answer';
+  renderStaff(); renderAnswer(); renderStatus(); updatePlayBtn(); renderBank();
+}
+function placeGroup(k){
+  if (!dict) return;
+  const ti=tsInfo(S.ts);
+  if (!dict.cursor){ toast('Click a beat on the staff first'); return; }
+  const span=beatsOf(keyParts(k).src, ti.meter); const {m,b}=dict.cursor;
+  if (b+span>ti.beats){ toast('That group is too long for the rest of this bar'); return; }
+  dict.placed[m] = dict.placed[m].filter(p=>{ const ps=beatsOf(keyParts(p.k).src,ti.meter); return p.b+ps<=b || p.b>=b+span; });
+  dict.placed[m].push({k,b}); dict.placed[m].sort((x,y)=>x.b-y.b);
+  let nb=b+span, nm=m; if (nb>=ti.beats){ nb=0; nm++; }
+  dict.cursor = nm<S.measures ? {m:nm,b:nb} : null;
+  afterEdit();
+}
+function deleteAtCursor(back){
+  if (!dict) return; const ti=tsInfo(S.ts);
+  let c=dict.cursor;
+  const covering = cur => dict.placed[cur.m].find(p=>p.b<=cur.b && cur.b<p.b+beatsOf(keyParts(p.k).src,ti.meter));
+  if (!back){
+    const hit = c && covering(c);
+    if (hit){ dict.placed[c.m]=dict.placed[c.m].filter(p=>p!==hit); dict.cursor={m:c.m,b:hit.b}; afterEdit(); }
+    return;
+  }
+  // backspace: remove the group just before the cursor
+  let m = c? c.m : S.measures-1, b = c? c.b : ti.beats;
+  while (m>=0){
+    const prev = dict.placed[m].filter(p=>p.b<b).pop();
+    if (prev){ dict.placed[m]=dict.placed[m].filter(p=>p!==prev); dict.cursor={m, b:prev.b}; afterEdit(); return; }
+    m--; b=ti.beats;
+  }
+}
+function afterEdit(){ if (dict.checked){ dict.results=null; } renderStaff(); renderStatus(); }
+function checkDictation(){
+  if (!dict) return; const ti=tsInfo(S.ts); const withDur = store.prefs.sound!=='wood';
+  dict.results = dict.answer.map((a,i)=>sameMeasure(toPlacements(a,ti), dict.placed[i], ti, withDur));
+  const right = dict.results.filter(Boolean).length;
+  if (!dict.scored){
+    dict.scored=true; dict.firstScore=right;
+    session.exercises++; session.bars+=dict.results.length; session.barsRight+=right; if (right===dict.results.length) session.perfect++; saveStore();
+  }
+  dict.checked=true;
+  renderStaff(); renderStatus(); updatePlayBtn();
+}
+
+/* ---------- render staff ---------- */
+function renderAll(){ renderStaff(); renderAnswer(); renderStatus(); renderBank(); updatePlayBtn(); updateTempoLabel(); }
+function renderStaff(){
+  const host=$('#staff'); const ti=tsInfo(S.ts);
+  if (S.mode==='practice'){
+    if (!mix){ host.innerHTML=`<div class="empty-msg">Select some rhythm groups below that fit ${S.ts}, then press New mix.</div>`; return; }
+    const keys=[...new Set(mix.flat())];
+    const bw=beatWidthFor(keys, ti);
+    const ms = mix.map(list=>({cells: toPlacements(list,ti).map((p,gi)=>({beats:beatsOf(keyParts(p.k).src,ti.meter), p, gi}))}));
+    const colors = tapColors();
+    layout(host, ti, ms, bw, {counts:S.counts, cell:(cd,c,mi,w)=>{ cd.dataset.b=c.p.b; cd.dataset.m=mi; cd.dataset.gi=c.gi; cd.dataset.beats=c.beats; const t=cellTies(mi,c.gi); if (t && t.tieOut) cd.dataset.tieOut='1'; drawGroup(cd, keyParts(c.p.k).src, ti.meter, w, {counts:S.counts, startQ:c.p.b*ti.beatQ, ti, ties:t, noteColors:colors[mi+':'+c.gi]}); }});
+    drawCrossTies(host);
+    drawTapTicks(host);
+    return;
+  }
+  if (!dict){ host.innerHTML=`<div class="empty-msg">Choose rhythm groups that fit ${S.ts} (button below), then press New.</div>`; return; }
+  const keys=fittingSelected(ti).concat(dict.answer.flat());
+  const bw=beatWidthFor(keys, ti);
+  const ms = dict.placed.map((pls)=>{
+    const cells=[]; let b=0;
+    const byB = new Map(pls.map(p=>[p.b,p]));
+    while (b<ti.beats){
+      const p=byB.get(b);
+      if (p){ const n=beatsOf(keyParts(p.k).src,ti.meter); cells.push({beats:n, p, b}); b+=n; }
+      else { cells.push({beats:1, b}); b++; }
+    }
+    return {cells};
+  });
+  const els = layout(host, ti, ms, bw, {counts:false, cell:(cd,c,mi,w)=>{
+    cd.dataset.b=c.b; cd.dataset.m=mi;
+    const isCur = dict.cursor && dict.cursor.m===mi && dict.cursor.b===c.b;
+    if (c.p){
+      cd.classList.add('placed'); if (isCur) cd.classList.add('cursor');
+      let color=null;
+      if (dict.results && dict.checked) color = dict.results[mi] ? '#1a7f43' : '#c23b22';
+      drawGroup(cd, keyParts(c.p.k).src, ti.meter, w, {color, ti});
+      cd.title='Click to select (next group replaces it). Delete key removes it.';
+    } else {
+      cd.classList.add('slot'); if (isCur) cd.classList.add('cursor');
+      drawGroup(cd, '', ti.meter, w, {});
+      const bx=document.createElement('div'); bx.className='box'; cd.appendChild(bx);
+    }
+    cd.onclick=()=>{ dict.cursor={m:mi,b:c.b}; renderStaff(); };
+  }});
+  if (dict.results && dict.checked) els.forEach((e,i)=>e.classList.add(dict.results[i]?'ok':'bad'));
+}
+function renderAnswer(){
+  const area=$('#answerArea'); area.innerHTML='';
+  if (S.mode!=='dictation' || !dict || !dict.showAnswer) return;
+  const ti=tsInfo(S.ts);
+  const wrap=document.createElement('div'); wrap.className='answer-wrap'; wrap.innerHTML='<h4>Correct answer</h4>';
+  const st=document.createElement('div'); st.className='staff'; wrap.appendChild(st); area.appendChild(wrap);
+  const bw=beatWidthFor(fittingSelected(ti).concat(dict.answer.flat()), ti);
+  const ms = dict.answer.map(list=>({cells: toPlacements(list,ti).map(p=>({beats:beatsOf(keyParts(p.k).src,ti.meter), p}))}));
+  layout(st, ti, ms, bw, {counts:false, cell:(cd,c,mi,w)=>{ cd.dataset.b=c.p.b; drawGroup(cd, keyParts(c.p.k).src, ti.meter, w, {ti}); }});
+}
+function renderStatus(){
+  const st=$('#status'); const ti=tsInfo(S.ts);
+  if (S.mode==='practice'){
+    const n=fittingSelected(ti).length;
+    if (tap.run){ st.innerHTML = `<span><b>Tap the rhythm</b> on the space bar (or the pad) after the count-in.</span>`; return; }
+    const sess = tapSess.runs ? `<span style="margin-left:auto">Session: <b>${tapSess.good}/${tapSess.notes}</b> notes on time · ${tapSess.runs} run${tapSess.runs>1?'s':''}</span>`+sessionButtons() : '';
+    if (tap.result){ st.innerHTML = tapSummary() + (sess || `<span style="margin-left:auto" class="hint">Ticks under the staff show your taps.</span>`); bindSessionButtons(); return; }
+    st.innerHTML = `<span><b>${n}</b> group${n===1?'':'s'} in the mix</span><span>${S.measures} bar${S.measures>1?'s':''} of ${S.ts}</span>` + sess;
+    bindSessionButtons();
+    return;
+  }
+  if (!dict){ st.innerHTML=''; return; }
+  let h = `<span>Plays used: <b>${dict.playsUsed}</b>${S.plays?' of '+S.plays:''}</span>`;
+  if (dict.checked && dict.results){
+    const r=dict.results.filter(Boolean).length, n=dict.results.length;
+    h += `<span class="pill ${r===n?'ok':'bad'}">${r} / ${n} bars correct</span>`;
+    if (dict.firstScore!==undefined && dict.firstScore!==r) h+=`<span>(first check: ${dict.firstScore}/${n})</span>`;
+  } else if (dict.checked){ h += `<span>Edited since check — press Check again</span>`; }
+  else h += `<span>Click a beat, then tap a rhythm group below. Delete/Backspace removes.</span>`;
+  if (session.exercises) h += `<span style="margin-left:auto">Session: <b>${session.barsRight}/${session.bars}</b> bars · ${session.exercises} exercise${session.exercises>1?'s':''}</span>`+sessionButtons();
+  st.innerHTML=h;
+  bindSessionButtons();
+}
+
+/* ---------- bank ---------- */
+let bankSelectMode=false, selChanged=false;
+function renderBank(){
+  const head=$('#bankHead'), bank=$('#bank'); const ti=tsInfo(S.ts);
+  bank.innerHTML=''; head.innerHTML='';
+  const selecting = S.mode==='practice' || bankSelectMode;
+  if (selecting){
+    bank.style.display='block';
+    const lv=levelsForMeter(ti.meter);
+    const h3=document.createElement('h3'); h3.textContent = S.mode==='dictation' ? 'Choose the rhythm groups for dictation' : 'Rhythm groups'; head.appendChild(h3);
+    const hint=document.createElement('span'); hint.className='hint'; hint.textContent='Click a box to turn it on or off.'; head.appendChild(hint);
+    const sp=document.createElement('div'); sp.className='spacer'; head.appendChild(sp);
+    const mk=(parent,t,fn,cls='btn small')=>{ const b=document.createElement('button'); b.className=cls; b.textContent=t; b.onclick=fn; parent.appendChild(b); return b; };
+    mk(head,'Select all', ()=>{ lv.forEach(({l})=>l.groups.forEach(g=>{const k=groupKey(l.meter,g); if (fits(k,ti)) selected.add(k);})); afterSel(); });
+    mk(head,'Clear all', ()=>{ [...selected].forEach(k=>{ if (keyParts(k).meter===ti.meter) selected.delete(k); }); afterSel(); });
+    if (S.mode==='dictation') mk(head,'Done', ()=>{ bankSelectMode=false; if (!dict || selChanged) newDictation(); selChanged=false; renderBank(); }, 'btn small primary');
+    if (!lv.length){ bank.innerHTML='<span class="hint">No levels for '+ti.meter+' meter yet. Add one in Settings.</span>'; return; }
+    lv.forEach(({l})=>{
+      const sec=document.createElement('div'); sec.className='lvsec';
+      const sh=document.createElement('div'); sh.className='lvhead';
+      const n=l.groups.filter(g=>selected.has(groupKey(l.meter,g))).length;
+      sh.innerHTML=`<b>${escapeHtml(l.name)}</b><span class="hint">${n} of ${l.groups.length} on</span>`;
+      mk(sh,'All', ()=>{ l.groups.forEach(g=>{const k=groupKey(l.meter,g); if (fits(k,ti)) selected.add(k);}); afterSel(); });
+      mk(sh,'None', ()=>{ l.groups.forEach(g=>selected.delete(groupKey(l.meter,g))); afterSel(); });
+      sec.appendChild(sh);
+      const row=document.createElement('div'); row.className='bank';
+      l.groups.forEach(g=>{
+        const k=groupKey(l.meter,g); const ok=fits(k,ti);
+        const c=document.createElement('div'); c.className='gcard'+(selected.has(k)?' sel':'');
+        if (!ok){ c.style.opacity=.4; c.title='Too long for '+S.ts; }
+        drawGroup(c, g, l.meter, cardW(l.meter), {crop:true});
+        c.onclick=()=>{ if (!ok) return; selected.has(k)?selected.delete(k):selected.add(k); afterSel(); };
+        row.appendChild(c);
+      });
+      sec.appendChild(row); bank.appendChild(sec);
+    });
+    return;
+  }
+  bank.style.display='';
+  // dictation answer bank
+  const h3=document.createElement('h3'); h3.textContent='Answer bank'; head.appendChild(h3);
+  const hint=document.createElement('span'); hint.className='hint'; hint.textContent='Tap a group to place it at the highlighted beat.'; head.appendChild(hint);
+  const sp=document.createElement('div'); sp.className='spacer'; head.appendChild(sp);
+  const cb=document.createElement('button'); cb.className='btn small'; cb.textContent='Clear staff'; cb.onclick=()=>{ if (!dict) return; dict.placed=dict.placed.map(()=>[]); dict.cursor={m:0,b:0}; afterEdit(); }; head.appendChild(cb);
+  const eb=document.createElement('button'); eb.className='btn small soft'; eb.textContent='Choose groups…'; eb.onclick=()=>{ selChanged=false; bankSelectMode=true; renderBank(); }; head.appendChild(eb);
+  const keys = bankKeys(ti);
+  if (!keys.length){ bank.innerHTML='<span class="hint">No groups selected for '+S.ts+'. Use “Choose groups…”.</span>'; return; }
+  keys.forEach((k,i)=>{
+    const {src,meter}=keyParts(k); const p=parse(src);
+    const c=document.createElement('div'); c.className='gcard answer';
+    const w=cardW(meter);
+    drawGroup(c, src, meter, w, {crop:true});
+    if (store.prefs.numKeys && i<9){ const kb=document.createElement('span'); kb.className='kbd'; kb.textContent=i+1; c.appendChild(kb); }
+    c.onclick=()=>placeGroup(k);
+    bank.appendChild(c);
+  });
+}
+function bankKeys(ti){
+  // ordered by library order, then any extras
+  const order=allKeys(); const fit=fittingSelected(ti);
+  return fit.sort((a,b)=>{ const ia=order.indexOf(a), ib=order.indexOf(b); return (ia<0?1e9:ia)-(ib<0?1e9:ib); });
+}
+function afterSel(){
+  selChanged=true; persist(); renderBank(); renderStatus();
+  if (S.mode==='practice') newMix();
+}
+
+/* ---------- settings ---------- */
+let libSel=0;
+function saveLibrary(){ store.library=library; saveStore(); parseCache.clear(); }
+function openSettings(){ stopAll(); $('#settingsModal').classList.add('open'); renderLib(); syncPrefsUI(); }
+function closeModal(m){ m.classList.remove('open'); if (m.id==='settingsModal'){ fillTsSelect(); renderAll(); if (S.mode==='practice' && !mix) newMix(); } }
+function renderLib(){
+  const lv=$('#libLevels'); lv.innerHTML='';
+  if (libSel>=library.length) libSel=Math.max(0,library.length-1);
+  library.forEach((l,i)=>{
+    const b=document.createElement('button'); if (i===libSel) b.classList.add('on');
+    b.innerHTML=escapeHtml(l.name)+`<small>${l.meter} · ${l.groups.length} group${l.groups.length===1?'':'s'}</small>`;
+    b.onclick=()=>{ libSel=i; renderLib(); };
+    lv.appendChild(b);
+  });
+  const ed=$('#libEdit'); ed.innerHTML='';
+  const l=library[libSel]; if (!l){ ed.innerHTML='<p class="hint">No levels. Add one.</p>'; return; }
+  const top=document.createElement('div'); top.className='top';
+  top.innerHTML=`<input type="text" id="lvName" style="flex:1;min-width:180px"> <select id="lvMeter"><option value="simple">Simple meter (quarter-note beat)</option><option value="compound">Compound meter (dotted-quarter beat)</option></select>
+    <button class="btn small" id="lvUp" title="Move up">↑</button><button class="btn small" id="lvDown" title="Move down">↓</button><button class="btn small" id="lvDel">Delete level</button>`;
+  ed.appendChild(top);
+  $('#lvName').value=l.name;
+  $('#lvName').oninput=e=>{ renameKeys(l, null); l.name=e.target.value; saveLibrary(); lv.children[libSel].firstChild.textContent=l.name; };
+  $('#lvMeter').value=l.meter;
+  $('#lvMeter').onchange=e=>{ const old=l.meter; l.groups.forEach(g=>{ const k=groupKey(old,g); if (selected.has(k)){ selected.delete(k); selected.add(groupKey(e.target.value,g)); } }); l.meter=e.target.value; persist(); saveLibrary(); renderLib(); };
+  $('#lvUp').onclick=()=>{ if (libSel>0){ [library[libSel-1],library[libSel]]=[library[libSel],library[libSel-1]]; libSel--; saveLibrary(); renderLib(); } };
+  $('#lvDown').onclick=()=>{ if (libSel<library.length-1){ [library[libSel+1],library[libSel]]=[library[libSel],library[libSel+1]]; libSel++; saveLibrary(); renderLib(); } };
+  $('#lvDel').onclick=()=>{ if (!confirm(`Delete the level “${l.name}” and its ${l.groups.length} groups?`)) return; library.splice(libSel,1); saveLibrary(); renderLib(); };
+  const list=document.createElement('div'); ed.appendChild(list);
+  l.groups.forEach((g,gi)=>list.appendChild(groupRow(l, gi)));
+  // add row
+  const add=document.createElement('div'); add.className='grow';
+  add.innerHTML='<div class="pv"></div><input type="text" placeholder="New group, e.g. 8 16 16"><span class="msg"></span><button class="btn small primary">Add</button>';
+  const [pv,inp,msg,btn]=add.children;
+  const upd=()=>{ pv.innerHTML=''; const v=inp.value.trim(); if (!v){ msg.textContent=''; return; } const err=validateGroup(v,l.meter); msg.textContent=err||(beatsOf(v,l.meter)+' beat'+(beatsOf(v,l.meter)>1?'s':'')); msg.className='msg'+(err?' err':''); if (!parse(v).error) drawGroup(pv, v, l.meter, 150, {crop:true}); };
+  inp.oninput=upd;
+  const doAdd=()=>{ const v=norm(inp.value); if (!v) return; const err=validateGroup(v,l.meter); if (err){ toast(err); return; } if (l.groups.includes(v)){ toast('Already in this level'); return; } l.groups.push(v); selected.add(groupKey(l.meter,v)); persist(); saveLibrary(); renderLib(); setTimeout(()=>$('#libEdit .grow:last-child input').focus(),0); };
+  btn.onclick=doAdd; inp.onkeydown=e=>{ if (e.key==='Enter') doAdd(); };
+  ed.appendChild(add);
+}
+function renameKeys(){ /* level name isn't part of a key; nothing to do */ }
+function groupRow(l, gi){
+  const row=document.createElement('div'); row.className='grow';
+  row.innerHTML='<div class="pv"></div><input type="text"><span class="msg"></span><button class="xbtn" title="Delete">×</button>';
+  const [pv,inp,msg,x]=row.children;
+  inp.value=l.groups[gi];
+  const show=v=>{ pv.innerHTML=''; const err=validateGroup(v,l.meter); msg.textContent=err||(beatsOf(v,l.meter)+' beat'+(beatsOf(v,l.meter)>1?'s':'')); msg.className='msg'+(err?' err':''); if (!parse(v).error) drawGroup(pv, v, l.meter, 150, {crop:true}); return err; };
+  show(l.groups[gi]);
+  inp.oninput=()=>{ const v=norm(inp.value); const err=show(v); if (!err){ const oldK=groupKey(l.meter,l.groups[gi]); const was=selected.has(oldK); selected.delete(oldK); l.groups[gi]=v; if (was) selected.add(groupKey(l.meter,v)); persist(); saveLibrary(); } };
+  x.onclick=()=>{ selected.delete(groupKey(l.meter,l.groups[gi])); l.groups.splice(gi,1); persist(); saveLibrary(); renderLib(); };
+  return row;
+}
+function syncPrefsUI(){
+  document.querySelectorAll('input[name=snd]').forEach(r=>{ r.checked = r.value===store.prefs.sound; r.onchange=()=>{ store.prefs.sound=r.value; saveStore(); }; });
+  const bind=(id,key)=>{ const e=$(id); e.checked=!!store.prefs[key]; e.onchange=()=>{ store.prefs[key]=e.checked; saveStore(); }; };
+  bind('#countInChk','countIn'); bind('#clickChk','click'); bind('#numKeysChk','numKeys'); bind('#tapHearChk','tapHear');
+  $('#tapOffset').value=store.prefs.tapOffset||0;
+  $('#tapAccSel').value=store.prefs.tapAcc||'normal';
+  $('#tapAccSel').onchange=e=>{ store.prefs.tapAcc=e.target.value; saveStore(); };
+  $('#tapOffset').onchange=e=>{ store.prefs.tapOffset=Math.max(-300,Math.min(300,+e.target.value||0)); saveStore(); };
+  $('#calBtn').onclick=startCalib;
+  $('#calPad').onpointerdown=e=>{ e.preventDefault(); calTap(e); };
+}
+function initSettings(){
+  $('#settingsBtn').onclick=openSettings;
+  document.querySelectorAll('.modal-bg').forEach(m=>{ m.addEventListener('click',e=>{ if (e.target===m || e.target.hasAttribute('data-close')) closeModal(m); }); });
+  document.querySelectorAll('#setTabs button').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('#setTabs button').forEach(x=>x.classList.toggle('on',x===b));
+    document.querySelectorAll('[data-pane]').forEach(p=>p.hidden = p.dataset.pane!==b.dataset.tab);
+  });
+  $('#addLevelBtn').onclick=()=>{ const meter=tsInfo(S.ts).meter; library.push({name:'New level', meter, groups:[]}); libSel=library.length-1; saveLibrary(); renderLib(); $('#lvName').select(); };
+  $('#expJson').onclick=()=>download('library.json', JSON.stringify(library, null, 2), 'application/json');
+  $('#expCsv').onclick=()=>{ const rows=[['Level','Meter','Notation']]; library.forEach(l=>l.groups.forEach(g=>rows.push([l.name,l.meter,g]))); download('rhythm-library.csv', rows.map(r=>r.map(csvCell).join(',')).join('\n'), 'text/csv'); };
+  $('#impJsonBtn').onclick=()=>$('#impJson').click();
+  $('#impCsvBtn').onclick=()=>$('#impCsv').click();
+  $('#impJson').onchange=async e=>{ const f=e.target.files[0]; if (!f) return; try { const lib=sanitizeLibrary(JSON.parse(await f.text())); applyImported(lib); } catch(err){ toast('Couldn’t read that file: '+err.message); } e.target.value=''; };
+  $('#impCsv').onchange=async e=>{ const f=e.target.files[0]; if (!f) return; try { applyImported(csvToLibrary(await f.text())); } catch(err){ toast('Couldn’t read that file: '+err.message); } e.target.value=''; };
+  $('#resetLib').onclick=()=>{ if (!confirm('Replace the library with the built-in defaults?')) return; delete store.library; saveStore(); library=clone(baseLibrary); parseCache.clear(); selected=new Set(); ensureSelection(tsInfo(S.ts)); persist(); libSel=0; renderLib(); toast('Library reset'); };
+}
+function applyImported(lib){
+  const bad=[]; lib.forEach(l=>l.groups.forEach(g=>{ const e=validateGroup(g,l.meter); if (e) bad.push(`${l.name}: ${g} (${e})`); }));
+  library=lib; saveLibrary(); libSel=0;
+  selected=new Set([...selected].filter(k=>allKeys().includes(k))); ensureSelection(tsInfo(S.ts)); persist();
+  renderLib();
+  toast(`Imported ${lib.length} levels`+(bad.length?` — ${bad.length} group(s) need fixing`:''));
+}
+function sanitizeLibrary(x){
+  if (!Array.isArray(x)) throw new Error('expected a list of levels');
+  return x.map(l=>({name:String(l.name||'Level'), meter: l.meter==='compound'?'compound':'simple', groups:(Array.isArray(l.groups)?l.groups:[]).map(norm).filter(Boolean)}));
+}
+function csvToLibrary(text){
+  const rows=parseCSV(text).filter(r=>r.some(c=>c.trim()));
+  if (rows.length && /level/i.test(rows[0][0]||'') && /notation|rhythm/i.test(rows[0].join(' '))) rows.shift();
+  const lib=[], byName=new Map();
+  for (const r of rows){
+    const [name,meterRaw,nota] = r.length>=3 ? r : [r[0],'simple',r[1]];
+    if (!nota || !nota.trim()) continue;
+    const meter=/comp/i.test(meterRaw||'')?'compound':'simple';
+    const key=name.trim()+'|'+meter;
+    if (!byName.has(key)){ const l={name:name.trim()||'Level', meter, groups:[]}; byName.set(key,l); lib.push(l); }
+    const g=norm(nota); const l=byName.get(key); if (!l.groups.includes(g)) l.groups.push(g);
+  }
+  if (!lib.length) throw new Error('no rows found');
+  return lib;
+}
+function parseCSV(t){
+  const out=[]; let row=[], cell='', q=false;
+  for (let i=0;i<t.length;i++){
+    const ch=t[i];
+    if (q){ if (ch==='"'){ if (t[i+1]==='"'){cell+='"';i++;} else q=false; } else cell+=ch; }
+    else if (ch==='"') q=true;
+    else if (ch===','){ row.push(cell); cell=''; }
+    else if (ch==='\n'||ch==='\r'){ if (ch==='\r'&&t[i+1]==='\n') i++; row.push(cell); out.push(row); row=[]; cell=''; }
+    else cell+=ch;
+  }
+  if (cell||row.length){ row.push(cell); out.push(row); }
+  return out;
+}
+function csvCell(s){ s=String(s); return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; }
+function download(name, text, type){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},500); }
+
+/* ---------- share link & score ---------- */
+function b64e(s){ return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+function b64d(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); while (s.length%4) s+='='; return decodeURIComponent(escape(atob(s))); }
+function shareLink(){
+  const ti=tsInfo(S.ts);
+  const cfg={v:1, mode:S.mode, ts:S.ts, ms:S.measures, bpm:S.bpm, c:S.counts?1:0, t:S.ties|0, p:S.plays, g:fittingSelected(ti)};
+  return location.origin+location.pathname+'#cfg='+b64e(JSON.stringify(cfg));
+}
+function readLink(){
+  const m=/#cfg=([^&]+)/.exec(location.hash); if (!m) return false;
+  try{
+    const cfg=JSON.parse(b64d(m[1]));
+    if (TIME_SIGS.includes(cfg.ts)) S.ts=cfg.ts;
+    if (cfg.mode==='practice'||cfg.mode==='dictation') S.mode=cfg.mode;
+    if (cfg.ms>=1 && cfg.ms<=16) S.measures=cfg.ms|0;
+    if (cfg.bpm>=40 && cfg.bpm<=200) S.bpm=cfg.bpm|0;
+    S.cfg[S.mode]={ts:S.ts, measures:S.measures};
+    S.counts=!!cfg.c; S.ties=Math.max(0,Math.min(3,cfg.t|0)); S.plays=Math.max(0,Math.min(5,cfg.p|0));
+    if (Array.isArray(cfg.g)){
+      const known=new Set(allKeys()); const extra={simple:[],compound:[]};
+      cfg.g.forEach(k=>{ const {meter,src}=keyParts(String(k)); if (!(meter in extra) || validateGroup(src,meter)) return; const kk=groupKey(meter,src); if (!known.has(kk)) extra[meter].push(norm(src)); });
+      ['simple','compound'].forEach(mt=>{ if (extra[mt].length) library.push({name:'Shared ('+mt+')', meter:mt, groups:extra[mt], shared:true}); });
+      selected=new Set(cfg.g.map(k=>{ const {meter,src}=keyParts(String(k)); return groupKey(meter,src); }));
+    }
+    return true;
+  } catch(e){ return false; }
+}
+function openScore(){
+  const ti=tsInfo(S.ts);
+  $('#stuName').value=store.prefs.name||'';
+  const build=()=> S.mode==='practice' ? buildTapScore(ti) : buildDictScore(ti);
+  const buildDictScore=(ti)=>{
+    const r=dict&&dict.results? dict.results.filter(Boolean).length : 0, n=dict? dict.answer.length : 0;
+    const groups=bankKeys(ti).map(k=>keyParts(k).src).join('  |  ');
+    const pct=session.bars?Math.round(100*session.barsRight/session.bars):0;
+    return [
+      'Rhythm Trainer — Rhythmic Dictation',
+      'Name: '+($('#stuName').value||'—'),
+      'Date: '+new Date().toLocaleString(),
+      'Session started: '+new Date(session.since).toLocaleString(),
+      '',
+      `Session: ${session.barsRight}/${session.bars} bars correct (${pct}%) over ${session.exercises} exercise${session.exercises===1?'':'s'}; ${session.perfect} perfect`,
+      dict&&dict.scored ? `Last exercise: ${dict.firstScore}/${n} bars on first check, plays used ${dict.playsUsed}` : '',
+      '',
+      `Settings: ${S.ts}, ${S.measures} bar${S.measures===1?"":"s"}, tempo ${S.bpm}, plays ${S.plays?('max '+S.plays):'unlimited'}, sound ${store.prefs.sound}`,
+      'Groups: '+groups,
+    ].filter((l,i,a)=>!(l===''&&a[i-1]==='')).join('\n');
+  };
+  const buildTapScore=(ti)=>{
+    const T=tapSess, pct=T.notes?Math.round(100*T.good/T.notes):0, avg=T.hits?Math.round(1000*T.sumDt/T.hits):0;
+    const groups=fittingSelected(ti).map(k=>keyParts(k).src).join('  |  ');
+    return [
+      'Rhythm Trainer — Tap the Rhythm (Practice)',
+      'Name: '+($('#stuName').value||'—'),
+      'Date: '+new Date().toLocaleString(),
+      'Session started: '+new Date(T.since).toLocaleString(),
+      '',
+      `Session: ${T.good}/${T.notes} notes on time (${pct}%) over ${T.runs} run${T.runs===1?'':'s'}; ${T.perfect} perfect`,
+      `Close: ${T.close} · Missed: ${T.miss} · Extra taps: ${T.extra} · Average: ${Math.abs(avg)} ms ${avg>=0?'late':'early'}`,
+      T.last ? `Last run: ${T.last.good}/${T.last.n} on time, ${T.last.close} close, ${T.last.miss} missed, ${T.last.extra} extra` : '',
+      '',
+      `Settings: ${S.ts}, ${S.measures} bar${S.measures===1?"":"s"}, tempo ${S.bpm}, ties ${TIE_LEVELS[S.ties|0]}, accuracy ${store.prefs.tapAcc||'normal'}`,
+      'Groups: '+groups,
+    ].filter((l,i,a)=>!(l===''&&a[i-1]==='')).join('\n');
+  };
+  const upd=()=>{ $('#scoreText').value=build(); };
+  $('#stuName').oninput=()=>{ store.prefs.name=$('#stuName').value; saveStore(); upd(); };
+  $('#copyScore').onclick=()=>copyText($('#scoreText').value,'Score copied');
+  upd(); $('#scoreModal').classList.add('open');
+}
+function copyText(t, msg){
+  const done=()=>toast(msg);
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, ()=>fallbackCopy(t,done)); else fallbackCopy(t,done);
+}
+function fallbackCopy(t, done){ const ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy'); done();}catch(e){ prompt('Copy this:', t); } ta.remove(); }
+
+/* ---------- misc ---------- */
+function escapeHtml(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function clone(x){ return JSON.parse(JSON.stringify(x)); }
+let toastT; function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2200); }
+document.addEventListener('keydown', e=>{
+  if (e.code==='Space' && (tap.run || calib.run)){ e.preventDefault(); if (!e.repeat){ tap.run ? recordTap(e) : calTap(e); } return; }
+  if (document.querySelector('.modal-bg.open')) { if (e.key==='Escape') document.querySelectorAll('.modal-bg.open').forEach(closeModal); return; }
+  if (e.target.matches('input,select,textarea')) return;
+  if (e.code==='Space'){ e.preventDefault(); onPlay(); return; }
+  if (S.mode!=='dictation' || !dict) return;
+  const ti=tsInfo(S.ts);
+  if (e.key==='Backspace'){ e.preventDefault(); deleteAtCursor(true); }
+  else if (e.key==='Delete'){ e.preventDefault(); deleteAtCursor(false); }
+  else if (/^[1-9]$/.test(e.key) && !bankSelectMode){ const k=bankKeys(ti)[+e.key-1]; if (k) placeGroup(k); }
+  else if (e.key==='ArrowRight'||e.key==='ArrowLeft'){
+    const c=dict.cursor||{m:S.measures-1,b:ti.beats}; let g=c.m*ti.beats+c.b+(e.key==='ArrowRight'?1:-1);
+    g=Math.max(0,Math.min(S.measures*ti.beats-1,g)); dict.cursor={m:Math.floor(g/ti.beats), b:g%ti.beats}; renderStaff();
+  }
+});
+$('#shareBtn').onclick=()=>copyText(shareLink(),'Link copied — it opens with these settings and groups');
+let rz; window.addEventListener('resize',()=>{ clearTimeout(rz); rz=setTimeout(()=>{ renderStaff(); renderAnswer(); },150); });
+
+/* ---------- boot ---------- */
+let baseLibrary = DEFAULT_LIBRARY; let readLinkUsed=false;
+async function boot(){
+  try { const r=await fetch('library.json',{cache:'no-store'}); if (r.ok) baseLibrary=sanitizeLibrary(await r.json()); } catch(e){}
+  library = store.library ? sanitizeLibrary(store.library) : clone(baseLibrary);
+  if (store.library && store.compoundAdded!==1 && !library.some(l=>l.meter==='compound')){ library.push(...clone(baseLibrary.filter(l=>l.meter==='compound'))); saveLibrary(); }
+  store.compoundAdded=1; saveStore();
+  selected = new Set(Array.isArray(S.selected)?S.selected:[]);
+  const fromLink = readLink(); readLinkUsed=fromLink;
+  if (!readLinkUsed){ const c=S.cfg[S.mode]; S.ts=c.ts; S.measures=c.measures; }
+  if (!TIME_SIGS.includes(S.ts)) S.ts='4/4';
+  ensureSelection(tsInfo(S.ts));
+  if (!fromLink) persist();
+  initToolbar(); initSettings();
+  loadPiano();
+  setMode(S.mode);
+}
+boot();
+</script>
+</body>
+</html>
