@@ -268,7 +268,8 @@ if (store.prefs && store.prefs.sound==='tone') store.prefs.sound='piano';
 if (store.defaultsVer!==3){ if (!store.library && store.state) store.state.selected=null; store.defaultsVer=3; }
 if (store.defaultsVer===3){ if (store.state && Array.isArray(store.state.selected)) store.state.selected=store.state.selected.filter(k=>!String(k).startsWith('compound|')); store.defaultsVer=4; }
 store.prefs = Object.assign({sound:'piano', countIn:true, click:true, numKeys:true, name:'', tapHear:false, tapOffset:0, tapAcc:'normal'}, store.prefs||{});
-store.state = Object.assign({mode:'practice', ts:'4/4', measures:4, bpm:90, counts:false, ties:0, plays:0, selected:null, level:0}, store.state||{});
+store.state = Object.assign({mode:'practice', ts:'4/4', measures:4, bpm:60, counts:false, ties:0, plays:0, selected:null, level:0}, store.state||{});
+if (store.tempoDefault!==60){ if (store.state.bpm===90) store.state.bpm=60; store.tempoDefault=60; }
 if (!store.state.cfg) store.state.cfg = {practice:{ts:'4/4', measures:4}, dictation:{ts:'2/4', measures:4}};
 
 let library = null;       // [{name, meter, groups:[string]}]
